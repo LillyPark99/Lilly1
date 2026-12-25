@@ -7,10 +7,11 @@
 - study/japanese/일본어 Day NN.md
 - study/english-ec/영어 EC 단어 NN ….md, 영어 EC 문법 NN ….md
 - study/english-biz/비즈니스 영어 표현.md (매일 한 줄씩 추가하는 표)
+- study/english-talk/화상영어 YYYY-MM-DD.md (수업마다 한 페이지)
 
 다시 만드는 페이지 (손으로 고치지 않는다)
-- 언어별 첫 페이지(허브), 중국어 단어장, 중국어 문법 모음, 일본어 전체 단어
-- Day 페이지 맨 아래 '## 관련' (이전·다음 링크)
+- 언어별 첫 페이지(허브), 중국어 단어장, 중국어 문법 모음, 일본어 전체 단어, 화상영어 표현 모음
+- Day·수업 페이지 맨 아래 '## 관련' (이전·다음 링크)
 - study/index.md (공부 위키 목차)
 
 내용이 같으면 파일을 다시 쓰지 않는다. Python 3.9에서 동작한다.
@@ -30,6 +31,7 @@ LANGS = [
     ("japanese", "일본어"),
     ("english-ec", "영어 EC"),
     ("english-biz", "영어 비즈니스·업무"),
+    ("english-talk", "화상영어"),
 ]
 
 
@@ -305,6 +307,56 @@ def english_biz() -> int:
     return changed
 
 
+# ---------- 화상영어 ----------
+
+def english_talk() -> int:
+    d, hub, coll = "english-talk", "화상영어 노트", "화상영어 표현 모음"
+    (STUDY / d).mkdir(exist_ok=True)
+    days = []
+    for f in sorted((STUDY / d).glob("화상영어 ????-??-??*.md")):
+        meta, body = read(f)
+        days.append((0, f.stem, f, meta, body))
+    changed, listing = 0, []
+    exprs, fixes = [], []
+    for i, (_, title, path, meta, body) in enumerate(days):
+        changed += set_related(path, meta, body, nav_links(hub, days, i))
+        m = re.search(r"^- 주제: (.+)$", body, re.M)
+        sec = re.search(r"^## 키 포인트\n(.*?)(?=^## |\Z)", body, re.M | re.S)
+        points = [l[2:].strip() for l in sec.group(1).splitlines() if l.startswith("- ")] if sec else []
+        listing.append((title, m.group(1).strip() if m else "", points))
+        for head, rows in tables(body):
+            if rows[0][0] == "표현":
+                exprs += [(r, title) for r in rows[1:]]
+            elif rows[0][0] == "내가 한 말":
+                fixes += [(r, title) for r in rows[1:]]
+    last = max((DATE_RE.search(x[1]).group(0) for x in days if DATE_RE.search(x[1])), default="")
+
+    # 표현 모음
+    body = ["# " + coll, "", "수업 페이지의 표현과 교정받은 문장을 모았습니다.", ""]
+    for name, head, src in (("표현", ["표현", "뜻", "예문"], exprs),
+                            ("교정", ["내가 한 말", "자연스러운 표현", "설명"], fixes)):
+        body += ["## %s (%d개)" % (name, len(src)), ""]
+        if src:
+            body += md_table([head + ["수업"]] + [(r + ["", "", ""])[:3] + ["[[%s]]" % t] for r, t in src])
+        else:
+            body.append("아직 없습니다.")
+        body.append("")
+    body += ["## 관련", "- [[%s]]" % hub]
+    changed += write(STUDY / d / (coll + ".md"), front(coll, d, last, 2) + "\n".join(body))
+
+    # 허브 (최근 수업이 위)
+    body = ["# " + hub, "",
+            "화상영어 수업에서 나눈 대화 주제와 키 포인트, 배운 표현, 교정받은 문장을 수업별로 정리합니다.", "",
+            "- 모아보기: [[%s]]" % coll, "", "## 수업 기록 (%d회)" % len(days), ""]
+    for title, topic, points in reversed(listing):
+        body.append("- [[%s]]%s" % (title, " — " + topic if topic else ""))
+        body += ["    - " + x for x in points]
+    if not days:
+        body.append("아직 수업 기록이 없습니다.")
+    changed += write(STUDY / d / (hub + ".md"), front(hub, d, last, 0) + "\n".join(body))
+    return changed
+
+
 # ---------- 목차 ----------
 
 def index() -> int:
@@ -319,7 +371,7 @@ def index() -> int:
 
 
 def main() -> None:
-    n = chinese() + japanese() + english_ec() + english_biz() + index()
+    n = chinese() + japanese() + english_ec() + english_biz() + english_talk() + index()
     print("공부 위키 모아보기 갱신: 바뀐 파일 %d개" % n)
 
 
