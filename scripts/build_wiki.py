@@ -42,6 +42,8 @@ def parse_page(path: Path, root: Path) -> dict:
         "category": category,
         "updated": meta.get("updated", ""),
         "order": int(meta.get("order", "1") or 1),
+        "tab_of": meta.get("tab_of", ""),  # 이 페이지를 탭으로 품는 페이지 제목
+        "tab": meta.get("tab", ""),  # 탭에 보일 이름
         "body": raw,
     }
 
@@ -75,6 +77,8 @@ def build(src: Path, out: Path, categories: list, site: str, hub: str = "../inde
             "category": p["category"],
             "updated": p["updated"],
             "order": p["order"],
+            "tabOf": p["tab_of"] if p["tab_of"] in titles else "",
+            "tab": p["tab"] or p["title"],
             "html": body_html,
             "text": re.sub(r"\s+", " ", text).strip(),
         })
@@ -158,6 +162,13 @@ article th, article td { border: 1px solid var(--line); padding: 6px 10px; text-
 article th { background: var(--panel); }
 article code { background: var(--panel); padding: 1px 5px; border-radius: 4px; }
 article a { color: var(--accent); }
+.tabs { display: flex; gap: 4px; overflow-x: auto; margin: 0 0 20px; border-bottom: 1px solid var(--line); }
+article .tabs a {
+  padding: 8px 14px; color: var(--muted); text-decoration: none; white-space: nowrap;
+  border-bottom: 2px solid transparent;
+}
+article .tabs a:hover { color: var(--text); }
+article .tabs a.on { color: var(--accent); border-bottom-color: var(--accent); font-weight: 600; }
 a.wl { text-decoration: none; border-bottom: 1px solid currentColor; cursor: pointer; }
 .wl.missing { color: var(--missing); border-bottom: 1px dashed var(--missing); cursor: help; }
 mark { background: var(--mark); color: inherit; }
@@ -194,8 +205,16 @@ function esc(s) {
   });
 }
 
+// 탭: tab_of가 있는 페이지는 왼쪽 메뉴 대신 그 페이지 안의 탭으로 보인다. 수업(order 1)은 최근 것이 앞.
+function tabsOf(title) {
+  return DATA.pages.filter(function (p) { return p.tabOf === title; }).sort(function (a, b) {
+    return (a.order - b.order) || (a.title < b.title ? 1 : -1);
+  });
+}
+function hostOf(title) { return (byTitle[title] && byTitle[title].tabOf) || title; }
+
 function link(p, extra) {
-  return '<a href="#" data-page="' + esc(p.title) + '"' + (p.title === current ? ' class="on"' : "") +
+  return '<a href="#" data-page="' + esc(p.title) + '"' + (p.title === current || (!q.value.trim() && p.title === hostOf(current)) ? ' class="on"' : "") +
     ">" + esc(p.title) + (extra || "") + "</a>";
 }
 
@@ -224,7 +243,7 @@ function drawNav() {
   groups.forEach(function (g) {
     var list = DATA.pages.filter(function (p) {
       if (p.category !== g[0]) return false;
-      if (!term) return true;
+      if (!term) return !p.tabOf;
       return p.title.toLowerCase().indexOf(term) >= 0 || p.text.toLowerCase().indexOf(term) >= 0;
     });
     if (g[0] === "journal") list.sort(function (a, b) { return a.title < b.title ? 1 : -1; });
@@ -244,10 +263,22 @@ function drawNav() {
 function show(title, push) {
   var p = byTitle[title];
   if (!p) return;
+  var host = byTitle[hostOf(title)];
+  var tabs = tabsOf(host.title);
+  if (p === host && tabs.length) { p = tabs[0]; title = p.title; }
   current = title;
   var meta = p.updated ? "최종 수정 " + esc(p.updated) : "";
-  doc.innerHTML = '<h1 class="title">' + esc(p.title) + "</h1>" +
-    '<div class="meta">' + meta + "</div>" + p.html;
+  var bar = "";
+  if (tabs.length) {
+    bar = host.html + '<div class="tabs">' + tabs.map(function (t) {
+      return '<a href="#" data-page="' + esc(t.title) + '"' + (t === p ? ' class="on" aria-current="page"' : "") +
+        ">" + esc(t.tab) + "</a>";
+    }).join("") + "</div>";
+  }
+  doc.innerHTML = '<h1 class="title">' + esc(host.title) + "</h1>" +
+    '<div class="meta">' + meta + "</div>" + bar + p.html;
+  var on = doc.querySelector(".tabs a.on");
+  if (on) on.parentNode.scrollLeft = Math.max(0, on.offsetLeft - on.parentNode.offsetLeft - 40);
   drawNav();
   document.querySelector("main").scrollTop = 0;
   document.title = p.title + " - " + DATA.site;

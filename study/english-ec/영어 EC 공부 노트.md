@@ -51,9 +51,9 @@ order: 0
     - 가정법 과거, 가정법 과거완료 ★, 혼합 가정법 ★, should have p.p., with hindsight ★, if only ★, I wish, it's a real shame ★
 - [[영어 EC 문법 02 대조·양보]]
     - even though ★, although, even if, whereas ★, while ★, despite ★, in spite of ★, however / nevertheless
-- [[영어 EC 문법 03 둘을 짝짓는 표현 - both - either - neither]]
+- [[영어 EC 문법 03 둘을 짝짓는 표현 - both / either / neither]]
     - both A and B, either A or B ★, neither A nor B ★, not only A but (also) B, either / neither + 단수 명사 ★, 긍정 맞장구: too / so, 부정 맞장구: either / neither ★
-- [[영어 EC 문법 04 분사 형용사 (-ed - -ing)]]
+- [[영어 EC 문법 04 분사 형용사 (-ed / -ing)]]
     - 과거분사 형용사 ★, 현재분사 형용사, 감정 -ed vs -ing
 - [[영어 EC 문법 05 동사 + A with B]]
     - combine A with B ★, replace A with B, provide A with B, compare A with / to B, share A with B

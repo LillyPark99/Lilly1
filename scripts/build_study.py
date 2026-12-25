@@ -1,7 +1,7 @@
 """공부 위키: study/**/*.md → index.html (저장소 첫 화면이 곧 공부 위키)
 
 실행: python3 scripts/build_study.py
-- study/ 의 md는 scripts/study_import.py가 공부 노트 원본 문서에서 만든다.
+- study/ 의 md가 원본이고, 모아보기 페이지는 scripts/study_rebuild.py가 만든다.
 - 외부 자원 없음, Python 3.9 호환.
 """
 from __future__ import annotations
